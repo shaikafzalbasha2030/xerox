@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xerox — Self Service Order</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0f766e">
+<style>
+  :root{
+    --teal:#0f766e; --teal-dark:#115e59; --teal-soft:#ccfbf1;
+    --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f1f5f9;
+    --amber:#b45309; --amber-soft:#fef3c7; --red:#b91c1c; --green:#15803d;
+    --card:#ffffff; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); font-size:16px; line-height:1.45;
+    padding-bottom:92px;
+  }
+  header{
+    background:linear-gradient(135deg,var(--teal),var(--teal-dark));
+    color:#fff; padding:18px 16px 20px;
+  }
+  header h1{margin:0;font-size:clamp(1.25rem,4.5vw,1.6rem)}
+  header p{margin:4px 0 0;opacity:.85;font-size:.9rem}
+  .wrap{max-width:680px;margin:0 auto;padding:0 12px}
+  .card{
+    background:var(--card);border-radius:var(--radius);padding:16px;
+    margin:14px 0;box-shadow:0 1px 4px rgba(15,23,42,.08);
+  }
+  .stepnum{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff;
+    font-weight:700;font-size:.9rem;margin-right:8px;flex:none;
+  }
+  .steptitle{display:flex;align-items:center;margin-bottom:12px}
+  .steptitle h2{margin:0;font-size:1.05rem}
+  .hint{color:var(--muted);font-size:.85rem;margin:4px 0 0}
+  .drop{
+    border:2px dashed var(--teal);border-radius:12px;background:var(--teal-soft);
+    padding:26px 14px;text-align:center;cursor:pointer;transition:background .15s;
+  }
+  .drop.drag{background:#99f6e4}
+  .drop strong{color:var(--teal-dark)}
+  .drop input{display:none}
+  .chips{margin:12px 0 0;padding:0;list-style:none}
+  .chips li{
+    display:flex;align-items:center;gap:8px;background:var(--bg);
+    border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px;
+    font-size:.9rem;
+  }
+  .chips .fname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chips .fpages{color:var(--teal-dark);font-weight:600;white-space:nowrap}
+  .chips button{
+    border:none;background:var(--red);color:#fff;border-radius:8px;
+    padding:4px 10px;cursor:pointer;font-size:.8rem;
+  }
+  label{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 4px}
+  input[type=text],input[type=tel],input[type=number],select{
+    width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;
+    font-size:1rem;background:#fff;color:var(--ink);
+  }
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:420px){.row2{grid-template-columns:1fr}}
+  .check{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;font-size:.92rem}
+  .check input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--teal)}
+  .payopts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+  @media (max-width:420px){.payopts{grid-template-columns:1fr}}
+  .payopt{
+    border:2px solid var(--line);border-radius:12px;padding:14px 12px;
+    cursor:pointer;text-align:center;background:#fff;
+  }
+  .payopt input{display:none}
+  .payopt .ico{font-size:1.6rem}
+  .payopt .t{font-weight:700;margin-top:4px}
+  .payopt .d{font-size:.8rem;color:var(--muted);margin-top:2px}
+  .payopt.sel{border-color:var(--teal);background:var(--teal-soft)}
+  .upiblock{display:none;margin-top:14px;border-top:1px dashed var(--line);padding-top:14px}
+  .upiblock.show{display:block}
+  .upiblock .qrbox{text-align:center}
+  .upiblock img{max-width:190px;height:auto;border:1px solid var(--line);border-radius:10px}
+  .upiid{
+    font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--bg);
+    border:1px solid var(--line);border-radius:8px;padding:6px 10px;display:inline-block;
+    margin-top:8px;font-size:.9rem;word-break:break-all;
+  }
+  .summary{background:var(--teal-soft);border-radius:10px;padding:12px 14px;font-size:.95rem}
+  .summary .line{display:flex;justify-content:space-between;margin:3px 0}
+  .summary .total{font-weight:800;font-size:1.1rem;border-top:1px dashed #99f6e4;
+                  padding-top:8px;margin-top:8px}
+  .err{
+    display:none;background:var(--amber-soft);color:var(--amber);
+    border-radius:10px;padding:10px 12px;margin-top:12px;font-size:.9rem;
+  }
+  .err.show{display:block}
+  .sticky{
+    position:fixed;left:0;right:0;bottom:0;background:#fff;
+    border-top:1px solid var(--line);padding:10px 14px;z-index:20;
+    box-shadow:0 -2px 10px rgba(15,23,42,.08);
+  }
+  .sticky .wrap{display:flex;align-items:center;gap:12px}
+  .sticky .total{font-weight:800;font-size:1.15rem;white-space:nowrap}
+  .sticky .total small{display:block;font-weight:500;color:var(--muted);font-size:.72rem}
+  .btn{
+    flex:1;background:var(--teal);color:#fff;border:none;border-radius:12px;
+    padding:14px;font-size:1.05rem;font-weight:700;cursor:pointer;
+  }
+  .btn:disabled{background:#94a3b8;cursor:not-allowed}
+  .btn.ghost{background:#fff;color:var(--teal-dark);border:1.5px solid var(--teal);flex:none}
+  .donebox{text-align:center;padding:10px 0}
+  .donebox .ok{font-size:3rem}
+  .donebox .oid{
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.3rem;font-weight:800;
+    background:var(--teal-soft);border:1.5px dashed var(--teal);border-radius:12px;
+    padding:12px;margin:12px 0;word-break:break-all;
+  }
+  .note{
+    background:var(--amber-soft);color:var(--amber);border-radius:10px;
+    padding:10px 12px;font-size:.88rem;margin-top:10px;text-align:left;
+  }
+  table.rates{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:6px}
+  table.rates td,table.rates th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
+  table.rates th{color:var(--muted);font-weight:600}
+  table.rates td:last-child,table.rates th:last-child{text-align:right}
+  .netbar{
+    display:none;background:var(--amber-soft);color:var(--amber);
+    padding:8px 14px;font-size:.85rem;text-align:center;
+  }
+  .netbar.show{display:block}
+  .toast{
+    position:fixed;left:50%;bottom:100px;transform:translateX(-50%);
+    background:var(--ink);color:#fff;border-radius:10px;padding:10px 16px;
+    font-size:.9rem;display:none;z-index:50;max-width:90vw;text-align:center;
+  }
+  .toast.show{display:block}
+  .warn{
+    background:var(--amber-soft);color:var(--amber);border-radius:10px;
+    padding:8px 12px;font-size:.85rem;margin-top:10px;
+  }
+  .sub{color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1 id="shopName">Xerox Shop</h1>
+    <p>Upload → confirm pages → choose payment → show Order ID at the counter</p>
+  </div>
+</header>
+
+<div class="netbar" id="netbar">Shop server unreachable — your order will be queued and sent automatically (or uploaded directly if configured).</div>
+
+<main class="wrap">
+
+  <!-- STEP 1: UPLOAD -->
+  <section class="card" id="cardUpload">
+    <div class="steptitle"><span class="stepnum">1</span><h2>Upload your file(s)</h2></div>
+    <div class="drop" id="drop">
+      <strong>Tap to choose or drop files here</strong><br>
+      <span class="sub">PDF, JPG or PNG · up to <span id="maxFilesTxt">5</span> files · <span id="maxMbTxt">25</span> MB each</span>
+      <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png" multiple>
+    </div>
+    <ul class="chips" id="fileList"></ul>
+    <p class="hint" id="uploadHint">Page count is detected automatically in the next step.</p>
+  </section>
+
+  <!-- STEP 2: VERIFY PAGES -->
+  <section class="card" id="cardPages" style="display:none">
+    <div class="steptitle"><span class="stepnum">2</span><h2>Verify pages &amp; quantity</h2></div>
+    <label for="docType">Print type</label>
+    <select id="docType"></select>
+    <div class="row2">
+      <div>
+        <label for="pages">Total pages</label>
+        <input type="number" id="pages" min="1" max="5000" placeholder="0">
+        <p class="hint">Auto-detected — please check and correct if wrong.</p>
+      </div>
+      <div>
+        <label for="copies">Copies</label>
+        <input type="number" id="copies" min="1" max="50" value="1">
+      </div>
+    </div>
+    <div id="detectList" class="sub" style="margin-top:8px"></div>
+    <label class="check">
+      <input type="checkbox" id="confirmPages">
+      <span>I have verified the total page count and print type.</span>
+    </label>
+  </section>
+
+  <!-- STEP 3: PAYMENT -->
+  <section class="card" id="cardPay" style="display:none">
+    <div class="steptitle"><span class="stepnum">3</span><h2>Payment</h2></div>
+    <div class="summary" id="paySummary"></div>
+
+    <div class="payopts">
+      <div class="payopt" id="optCash">
+        <input type="radio" name="pay" id="payCash" value="cash">
+        <div class="ico">💵</div>
+        <div class="t">Cash</div>
+        <div class="d">Pay at the counter</div>
+      </div>
+      <div class="payopt" id="optUpi">
+        <input type="radio" name="pay" id="payUpi" value="upi">
+        <div class="ico">📱</div>
+        <div class="t">UPI</div>
+        <div class="d">Pay now &amp; enter UTR</div>
+      </div>
+    </div>
+
+    <div class="upiblock" id="upiBlock">
+      <div class="qrbox">
+        <img id="upiQr" alt="UPI QR code">
+        <div>Scan with any UPI app, or tap: <a id="upiLink" href="#">Pay via UPI app</a></div>
+        <div class="upiid" id="upiIdTxt"></div>
+      </div>
+      <label for="utr">UPI reference / UTR (12 digits, shown in your UPI app)</label>
+      <input type="tel" id="utr" inputmode="numeric" maxlength="12" placeholder="e.g. 123456789012">
+    </div>
+
+    <div class="row2">
+      <div>
+        <label for="custName">Your name (optional)</label>
+        <input type="text" id="custName" maxlength="60" placeholder="Name">
+      </div>
+      <div>
+        <label for="phone">Phone (optional)</label>
+        <input type="tel" id="phone" maxlength="15" placeholder="10-digit mobile">
+      </div>
+    </div>
+
+    <div class="err" id="payErr"></div>
+  </section>
+
+  <!-- DONE -->
+  <section class="card donebox" id="cardDone" style="display:none">
+    <div class="ok">✅</div>
+    <h2 style="margin:6px 0">Order placed</h2>
+    <div class="oid" id="doneOid"></div>
+    <p id="doneMsg" style="margin:4px 0"></p>
+    <div class="note" id="doneNote">
+      Show this <b>Order ID</b> at the counter. The operator enters the PIN as the
+      last step — only then is your file sent to print. If you chose UPI, keep the
+      UTR; if you chose cash, pay at the counter.
+    </div>
+    <button class="btn ghost" id="newOrder" style="margin-top:14px">Place another order</button>
+  </section>
+
+  <section class="card" id="ratesCard">
+    <h2 style="margin:0 0 6px;font-size:1rem">Rates</h2>
+    <table class="rates" id="ratesTable">
+      <tr><th>Print type</th><th>Price / page</th></tr>
+    </table>
+  </section>
+
+</main>
+
+<div class="sticky">
+  <div class="wrap">
+    <div class="total"><span id="stickyTotal">₹0.00</span><small id="stickyInfo">select files to start</small></div>
+    <button class="btn" id="placeBtn" disabled>Place order →</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const S = {
+  cfg: null,
+  files: [],              // {file, name, size, img, pages, detecting}
+  pagesManual: false,
+  payMethod: "",
+  busy: false,
+};
+const $ = (id) => document.getElementById(id);
+const MAX_FILES = 5;
+
+function toast(msg, ms = 2600) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove("show"), ms);
+}
+
+// ---------------- config / rates ----------------
+async function loadCfg() {
+  try {
+    const r = await fetch("/api/config/public", {cache: "no-store"});
+    S.cfg = await r.json();
+    localStorage.setItem("xerox-config", JSON.stringify(S.cfg));
+    return true;
+  } catch (e) {
+    try { S.cfg = JSON.parse(localStorage.getItem("xerox-config") || "null"); } catch (_) {}
+    return false;
+  }
+}
+
+function applyCfg() {
+  const c = S.cfg || {};
+  const shop = c.shop || {};
+  $("shopName").textContent = shop.name || "Xerox Shop";
+  $("maxMbTxt").textContent = c.max_upload_mb || 25;
+  $("maxFilesTxt").textContent = c.max_files || MAX_FILES;
+  const sel = $("docType");
+  sel.innerHTML = "";
+  (c.rates || []).forEach((r) => {
+    const o = document.createElement("option");
+    o.value = r.id;
+    o.textContent = `${r.label} — ₹${r.price_per_page}/page`;
+    sel.appendChild(o);
+  });
+  const tb = $("ratesTable");
+  (c.rates || []).forEach((r) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${r.label}</td><td>₹${r.price_per_page}</td>`;
+    tb.appendChild(tr);
+  });
+  updateCalc();
+}
+
+function rateFor(id) {
+  const r = (S.cfg && S.cfg.rates || []).find((x) => x.id === id);
+  return r ? Number(r.price_per_page) : null;
+}
+
+// ---------------- step 1: files ----------------
+function extOk(name) {
+  return /\.(pdf|jpe?g|png)$/i.test(name);
+}
+
+function addFiles(list) {
+  const maxMb = (S.cfg && S.cfg.max_upload_mb) || 25;
+  const room = MAX_FILES - S.files.length;
+  const dropped = [];
+  for (const f of list) {
+    if (S.files.length >= MAX_FILES) { dropped.push(`${f.name}: max ${MAX_FILES} files`); continue; }
+    if (!extOk(f.name)) { dropped.push(`${f.name}: only PDF/JPG/PNG`); continue; }
+    if (f.size > maxMb * 1024 * 1024) { dropped.push(`${f.name}: over ${maxMb} MB`); continue; }
+    const img = /\.(jpe?g|png)$/i.test(f.name);
+    const e = {file: f, name: f.name, size: f.size, img, pages: img ? 1 : null, detecting: !img};
+    S.files.push(e);
+    if (!img) detectPages(e);
+  }
+  renderFiles();
+  if (dropped.length) toast(dropped.join(" · "), 3400);
+}
+
+async function detectPages(e) {
+  try {
+    const buf = await e.file.arrayBuffer();
+    let txt = "";
+    const bytes = new Uint8Array(buf);
+    const CH = 65536;
+    for (let i = 0; i < bytes.length; i += CH) {
+      txt += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + CH, bytes.length)));
+    }
+    let n = 0;
+    for (const m of txt.matchAll(/\/Count\s+(\d+)/g)) n = Math.max(n, parseInt(m[1], 10));
+    let objs = 0;
+    for (const m of txt.matchAll(/\/Type\s*\/Page[^s]/g)) objs++;
+    n = Math.max(n, objs);
+    e.pages = n > 0 ? n : null;
+  } catch (err) {
+    e.pages = null;
+  }
+  e.detecting = false;
+  renderFiles();
+}
+
+function removeFile(i) {
+  S.files.splice(i, 1);
+  renderFiles();
+}
+
+function totalDetected() {
+  let sum = 0, unknown = false;
+  for (const f of S.files) {
+    if (f.detecting) continue;
+    if (f.pages == null) { unknown = true; continue; }
+    sum += f.pages;
+  }
+  return {sum, unknown, busy: S.files.some((f) => f.detecting)};
+}
+
+function renderFiles() {
+  const ul = $("fileList");
+  ul.innerHTML = "";
+  S.files.forEach((f, i) => {
+    const li = document.createElement("li");
+    const pg = f.detecting ? "… pages"
+      : f.pages == null ? "? pages" : `${f.pages} page${f.pages === 1 ? "" : "s"}`;
+    li.innerHTML =
+      `<span class="fname">${f.name}</span>` +
+      `<span class="fpages">${pg}</span>` +
+      `<button data-i="${i}" aria-label="remove">✕</button>`;
+    li.querySelector("button").onclick = () => removeFile(i);
+    ul.appendChild(li);
+  });
+  const has = S.files.length > 0;
+  $("cardPages").style.display = has ? "" : "none";
+  $("cardPay").style.display = has ? "" : "none";
+  const det = totalDetected();
+  const pagesIn = $("pages");
+  if (!S.pagesManual && has && !det.busy && det.sum > 0) pagesIn.value = det.sum;
+  $("detectList").textContent = det.busy
+    ? "Counting pages…"
+    : `${S.files.length} file(s) · detected total: ${det.sum}${det.unknown ? " (+1 unknown — set it manually)" : ""}`;
+  updateCalc();
+}
+
+// ---------------- step 2/3: pricing ----------------
+function updateCalc() {
+  const pages = parseInt($("pages").value, 10) || 0;
+  const copies = parseInt($("copies").value, 10) || 1;
+  const rate = rateFor($("docType").value);
+  const amt = rate != null ? rate * pages * copies : 0;
+  $("stickyTotal").textContent = `₹${amt.toFixed(2)}`;
+  $("stickyInfo").textContent = S.files.length
+    ? `${pages} page${pages === 1 ? "" : "s"} × ${copies} cop${copies === 1 ? "y" : "ies"}`
+    : "select files to start";
+  $("placeBtn").disabled = !S.files.length;
+  if (S.payMethod) { renderPaySummary(amt); if (S.payMethod === "upi") buildUpi(); }
+}
+
+function renderPaySummary(amt) {
+  const pages = parseInt($("pages").value, 10) || 0;
+  const copies = parseInt($("copies").value, 10) || 1;
+  const label = ($("docType").selectedOptions[0] || {}).textContent || "";
+  $("paySummary").innerHTML =
+    `<div class="line"><span>${label}</span><b>${pages}p × ${copies}</b></div>` +
+    `<div class="line total"><span>Total to pay</span><span>₹${amt.toFixed(2)}</span></div>`;
+}
+
+function setPay(method) {
+  S.payMethod = method;
+  $("optCash").classList.toggle("sel", method === "cash");
+  $("optUpi").classList.toggle("sel", method === "upi");
+  $("payCash").checked = method === "cash";
+  $("payUpi").checked = method === "upi";
+  $("upiBlock").classList.toggle("show", method === "upi");
+  if (method === "upi") buildUpi();
+  updateCalc();
+}
+
+function upiUri(amt) {
+  const shop = (S.cfg && S.cfg.shop) || {};
+  const pa = encodeURIComponent(shop.upi_id || "");
+  const pn = encodeURIComponent(shop.payee_name || shop.name || "Xerox");
+  const tn = encodeURIComponent("Xerox order");
+  let u = `upi://pay?pa=${pa}&pn=${pn}&cu=INR&tn=${tn}`;
+  if (amt > 0) u += `&am=${amt.toFixed(2)}`;
+  return u;
+}
+
+function buildUpi() {
+  const amt = currentAmount();
+  const shop = (S.cfg && S.cfg.shop) || {};
+  $("upiIdTxt").textContent = shop.upi_id ? `UPI ID: ${shop.upi_id}` : "";
+  const link = $("upiLink");
+  link.href = upiUri(amt);
+  const qr = $("upiQr");
+  if (S.backendUp) {
+    qr.src = `/api/qr?amount=${amt.toFixed(2)}`;
+    qr.style.display = "";
+    link.style.display = "none";
+  } else {
+    qr.style.display = "none";
+    link.style.display = "";
+  }
+}
+
+function currentAmount() {
+  const pages = parseInt($("pages").value, 10) || 0;
+  const copies = parseInt($("copies").value, 10) || 1;
+  const rate = rateFor($("docType").value) || 0;
+  return rate * pages * copies;
+}
+
+// ---------------- order id ----------------
+function newOrderId() {
+  const d = new Date();
+  const p = (n, w = 2) => String(n).padStart(w, "0");
+  const rnd = Math.random().toString(36).slice(2, 6);
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${rnd}`;
+}
+
+// ---------------- queue (offline) ----------------
+function dbOpen() {
+  return new Promise((res, rej) => {
+    const rq = indexedDB.open("xerox-queue", 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore("recs", {keyPath: "id"});
+    rq.onsuccess = () => res(rq.result);
+    rq.onerror = () => rej(rq.error);
+  });
+}
+async function dbPut(rec) {
+  const db = await dbOpen();
+  await new Promise((res, rej) => {
+    const tx = db.transaction("recs", "readwrite");
+    tx.objectStore("recs").put(rec);
+    tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+  });
+}
+async function dbAll() {
+  const db = await dbOpen();
+  return new Promise((res, rej) => {
+    const tx = db.transaction("recs", "readonly");
+    const rq = tx.objectStore("recs").getAll();
+    rq.onsuccess = () => res(rq.result || []);
+    rq.onerror = () => rej(rq.error);
+  });
+}
+async function dbDel(id) {
+  const db = await dbOpen();
+  await new Promise((res, rej) => {
+    const tx = db.transaction("recs", "readwrite");
+    tx.objectStore("recs").delete(id);
+    tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+  });
+}
+
+// ---------------- submit ----------------
+function validate() {
+  if (!S.files.length) return "Add at least one file.";
+  const pages = parseInt($("pages").value, 10);
+  if (!pages || pages <= 0) return "Enter the total page count.";
+  if (pages > 5000) return "Page count too large (max 5000).";
+  const copies = parseInt($("copies").value, 10);
+  if (!copies || copies < 1 || copies > 50) return "Copies must be 1-50.";
+  if (!$("confirmPages").checked) return "Please confirm the page count in step 2.";
+  if (!S.payMethod) return "Choose a payment type: Cash or UPI.";
+  if (S.payMethod === "upi") {
+    const utr = $("utr").value.trim();
+    if (!/^\d{12}$/.test(utr)) return "UPI payment needs the 12-digit UTR from your UPI app.";
+  }
+  if (rateFor($("docType").value) == null) return "Select a print type.";
+  return null;
+}
+
+async function placeOrder() {
+  if (S.busy) return;
+  const err = validate();
+  if (err) { const e = $("payErr"); e.textContent = err; e.classList.add("show"); return; }
+  $("payErr").classList.remove("show");
+  S.busy = true;
+  $("placeBtn").disabled = true;
+  const amt = currentAmount();
+  const payload = {
+    order_id: newOrderId(),
+    created_at: new Date().toISOString(),
+    customer_name: $("custName").value.trim(),
+    phone: $("phone").value.trim(),
+    doc_type: $("docType").value,
+    pages: parseInt($("pages").value, 10),
+    copies: parseInt($("copies").value, 10),
+    pay_method: S.payMethod,
+    utr: S.payMethod === "upi" ? $("utr").value.trim() : "",
+  };
+  const rec = {id: payload.order_id, payload, blobs: S.files.map((f) => f.file), ts: Date.now()};
+  let ok = false, note = "";
+  if (S.backendUp) {
+    try { await sendBackend(rec); ok = true; }
+    catch (e) { note = e.message || String(e); }
+  }
+  if (!ok) {
+    try { await dbPut(rec); note = note || "shop server unreachable"; }
+    catch (e) { note = note || "could not queue order locally"; }
+    if (!S.backendUp && S.cfg && S.cfg.github_browser) {
+      try { await sendGithub(rec); ok = true; note = "sent directly to the shop repo (offline mode)"; }
+      catch (e) { ok = false; note = note + " · direct upload failed: " + (e.message || e); }
+    }
+  }
+  S.busy = false;
+  if (ok) {
+    showDone(rec.id, amt, note);
+  } else {
+    $("payErr").textContent =
+      `Could not place the order (${note}). It is saved on this phone and will be ` +
+      `sent automatically — keep this page open, or tap Place order again later.`;
+    $("payErr").classList.add("show");
+    $("placeBtn").disabled = false;
+  }
+}
+
+async function sendBackend(rec) {
+  const fd = new FormData();
+  fd.append("payload", JSON.stringify(rec.payload));
+  rec.blobs.forEach((b) => fd.append("file", b, b.name));
+  const r = await fetch("/api/order", {method: "POST", body: fd});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw new Error(j.error || `server error ${r.status}`);
+}
+
+async function sendGithub(rec) {
+  const g = S.cfg.github_browser;
+  const input = (S.cfg.input_folder || "input");
+  const pathFor = (i, name) =>
+    `${input}/files/${rec.id}__${String(i).padStart(2, "0")}__${name.replace(/[^A-Za-z0-9._-]+/g, "_")}`;
+  const ghPut = async (path, bytes, message) => {
+    const r = await fetch(
+      `https://api.github.com/repos/${g.owner}/${g.repo}/contents/${encodeURIComponent(path).replace(/%2F/g, "/")}`,
+      {method: "PUT",
+       headers: {Authorization: `Bearer ${g.token}`, Accept: "application/vnd.github+json"},
+       body: JSON.stringify({message, branch: g.branch, content: btoa(String.fromCharCode(...new Uint8Array(bytes)))})});
+    if (!r.ok) throw new Error(`github ${r.status} on ${path}`);
+  };
+  const files = [];
+  for (let i = 0; i < rec.blobs.length; i++) {
+    const b = rec.blobs[i];
+    const rp = pathFor(i, b.name);
+    await ghPut(rp, await b.arrayBuffer(), `xerox order ${rec.id}: file ${i + 1}`);
+    files.push({name: b.name, repo_path: rp});
+  }
+  const meta = Object.assign({}, rec.payload, {files, released: false, source: "browser"});
+  await ghPut(`${input}/${rec.id}.json`,
+              new TextEncoder().encode(JSON.stringify(meta, null, 2)),
+              `xerox order ${rec.id}: metadata`);
+}
+
+async function drainQueue() {
+  try {
+    const recs = await dbAll();
+    for (const rec of recs) {
+      if (Date.now() - (rec.ts || 0) > 24 * 3600 * 1000) { await dbDel(rec.id); continue; }
+      try {
+        if (S.backendUp) { await sendBackend(rec); await dbDel(rec.id); }
+        else if (S.cfg && S.cfg.github_browser) {
+          await sendGithub(rec); await dbDel(rec.id);
+        }
+      } catch (e) { /* keep queued */ }
+    }
+  } catch (e) { /* no db */ }
+}
+
+// ---------------- done ----------------
+function showDone(oid, amt, note) {
+  $("cardUpload").style.display = "none";
+  $("cardPages").style.display = "none";
+  $("cardPay").style.display = "none";
+  $("ratesCard").style.display = "none";
+  $("cardDone").style.display = "";
+  $("doneOid").textContent = oid;
+  $("doneMsg").innerHTML = `Amount: <b>₹${amt.toFixed(2)}</b>` +
+    (note ? ` · <span class="sub">${note}</span>` : "");
+  document.querySelector(".sticky").style.display = "none";
+  window.scrollTo(0, 0);
+}
+
+function resetAll() {
+  S.files = []; S.pagesManual = false; S.payMethod = "";
+  $("fileInput").value = "";
+  $("pages").value = ""; $("copies").value = 1;
+  $("confirmPages").checked = false;
+  $("custName").value = ""; $("phone").value = ""; $("utr").value = "";
+  setPay("");
+  $("cardDone").style.display = "none";
+  $("cardUpload").style.display = "";
+  renderFiles();
+  document.querySelector(".sticky").style.display = "";
+  window.scrollTo(0, 0);
+}
+
+// ---------------- wiring ----------------
+$("drop").addEventListener("click", () => $("fileInput").click());
+$("fileInput").addEventListener("change", (e) => { addFiles([...e.target.files]); e.target.value = ""; });
+["dragover", "dragenter"].forEach((ev) => $("drop").addEventListener(ev, (e) => {
+  e.preventDefault(); $("drop").classList.add("drag");
+}));
+["dragleave", "drop"].forEach((ev) => $("drop").addEventListener(ev, (e) => {
+  e.preventDefault(); $("drop").classList.remove("drag");
+}));
+$("drop").addEventListener("drop", (e) => addFiles([...(e.dataTransfer.files || [])]));
+$("pages").addEventListener("input", () => { S.pagesManual = true; updateCalc(); });
+$("pages").addEventListener("change", updateCalc);
+$("copies").addEventListener("input", updateCalc);
+$("docType").addEventListener("change", updateCalc);
+$("confirmPages").addEventListener("change", () => $("payErr").classList.remove("show"));
+$("optCash").addEventListener("click", () => setPay("cash"));
+$("optUpi").addEventListener("click", () => setPay("upi"));
+$("placeBtn").addEventListener("click", placeOrder);
+$("newOrder").addEventListener("click", resetAll);
+
+(async function init() {
+  applyCfg();                       // instant paint from cache if any
+  S.backendUp = await loadCfg();
+  applyCfg();
+  if (!S.backendUp) {
+    if (!S.cfg) $("netbar").textContent = "No saved configuration — connect to the shop Wi-Fi and reload.";
+    $("netbar").classList.add("show");
+  }
+  await drainQueue();
+  setInterval(async () => {
+    const up = await fetch("/api/health", {cache: "no-store"})
+      .then(() => true).catch(() => false);
+    if (up && !S.backendUp) { S.backendUp = true; $("netbar").classList.remove("show"); await drainQueue(); }
+    if (!up && S.backendUp) { S.backendUp = false; $("netbar").classList.add("show"); await loadCfg(); applyCfg(); }
+  }, 15000);
+})();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
+</body>
+</html>

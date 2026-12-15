@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xerox Operator Panel</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#1e293b">
+<style>
+  :root{
+    --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f1f5f9;
+    --slate:#1e293b; --teal:#0f766e; --red:#b91c1c; --green:#15803d;
+    --amber:#b45309; --amber-soft:#fef3c7; --card:#fff; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;padding-bottom:40px;
+  }
+  header{background:linear-gradient(135deg,var(--slate),#334155);color:#fff;padding:16px}
+  header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  header h1{margin:0;font-size:1.2rem;flex:1 1 200px}
+  .pill{
+    background:rgba(255,255,255,.12);border-radius:999px;padding:5px 12px;font-size:.8rem;
+    white-space:nowrap;
+  }
+  .pill b{font-weight:700}
+  .pill.ok{background:rgba(34,197,94,.25)}
+  .pill.bad{background:rgba(239,68,68,.3)}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 12px}
+  .card{background:var(--card);border-radius:var(--radius);padding:16px;margin:14px 0;
+        box-shadow:0 1px 4px rgba(15,23,42,.08)}
+  h2{margin:0 0 10px;font-size:1.05rem}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+  @media (max-width:520px){.stats{grid-template-columns:1fr 1fr}}
+  .stat{background:var(--bg);border-radius:10px;padding:10px;text-align:center}
+  .stat .v{font-size:1.35rem;font-weight:800;color:var(--teal)}
+  .stat .l{font-size:.78rem;color:var(--muted)}
+  .btns{display:flex;flex-wrap:wrap;gap:8px}
+  .btn{
+    border:none;border-radius:10px;padding:9px 14px;font-size:.9rem;font-weight:600;
+    cursor:pointer;background:var(--teal);color:#fff;
+  }
+  .btn.gray{background:#475569}
+  .btn.red{background:var(--red)}
+  .btn.ghost{background:#fff;color:var(--teal-dark);border:1.5px solid var(--teal)}
+  .btn:disabled{background:#94a3b8;cursor:not-allowed}
+  .banner{
+    display:none;background:var(--amber-soft);color:var(--amber);border-radius:12px;
+    padding:10px 14px;margin:14px 0;font-size:.92rem;
+  }
+  .banner.show{display:block}
+  .tblwrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:.88rem}
+  th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:600;white-space:nowrap}
+  td.act{white-space:nowrap}
+  td.act .btn{padding:6px 10px;font-size:.8rem;margin:2px 2px 2px 0}
+  .badge{display:inline-block;border-radius:999px;padding:2px 9px;font-size:.75rem;font-weight:700}
+  .b-received{background:var(--amber-soft);color:var(--amber)}
+  .b-approved{background:#dbeafe;color:#1d4ed8}
+  .b-printing{background:#e0e7ff;color:#4338ca}
+  .b-completed{background:#dcfce7;color:var(--green)}
+  .b-failed{background:#fee2e2;color:var(--red)}
+  .b-rejected{background:#e2e8f0;color:var(--muted)}
+  .b-incomplete{background:var(--amber-soft);color:var(--amber)}
+  .b-cash{background:#fef9c3;color:#854d0e}
+  .b-upi{background:#fae8ff;color:#86198f}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem}
+  .mut{color:var(--muted);font-size:.8rem}
+  .empty{color:var(--muted);font-style:italic;padding:8px 0}
+  /* modal */
+  .overlay{
+    position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;
+    align-items:center;justify-content:center;z-index:40;padding:16px;
+  }
+  .overlay.show{display:flex}
+  .modal{background:#fff;border-radius:14px;max-width:460px;width:100%;padding:18px;
+         max-height:90vh;overflow:auto}
+  .modal h3{margin:0 0 12px;font-size:1.05rem}
+  .mrow{display:flex;justify-content:space-between;gap:10px;padding:5px 0;
+        border-bottom:1px dashed var(--line);font-size:.92rem}
+  .mrow b{text-align:right}
+  label{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 4px}
+  input[type=password],input[type=text],input[type=number]{
+    width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;
+    font-size:1.05rem;background:#fff;
+  }
+  .pin{letter-spacing:.4em;text-align:center;font-weight:700}
+  .merr{display:none;background:#fee2e2;color:var(--red);border-radius:10px;
+        padding:8px 12px;margin-top:10px;font-size:.88rem}
+  .merr.show{display:block}
+  .mbtns{display:flex;gap:10px;margin-top:16px}
+  .mbtns .btn{flex:1;padding:12px;font-size:1rem}
+  .mbtns .btn.ghost{flex:1}
+  .hintbox{background:var(--bg);border-radius:10px;padding:8px 12px;font-size:.85rem;
+           color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Xerox Operator Panel</h1>
+    <span class="pill" id="repoPill">repo: …</span>
+    <span class="pill" id="printPill">printer: …</span>
+    <button class="btn ghost" id="refreshBtn" style="color:#fff;border-color:#fff;background:rgba(255,255,255,.1)">Refresh</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="banner" id="pinBanner">
+    ⚠️ <b>The operator PIN is still the default (1234).</b>
+    Change it now — the PIN is the last step that releases orders for printing.
+    <button class="btn" id="bannerPinBtn" style="margin-left:8px">Change PIN</button>
+  </div>
+
+  <section class="card">
+    <h2>Today</h2>
+    <div class="stats">
+      <div class="stat"><div class="v" id="stOrders">0</div><div class="l">orders printed</div></div>
+      <div class="stat"><div class="v" id="stPages">0</div><div class="l">pages printed</div></div>
+      <div class="stat"><div class="v" id="stAmount">₹0</div><div class="l">collected today</div></div>
+    </div>
+    <div class="btns">
+      <button class="btn ghost" id="testBtn">Print test page</button>
+      <button class="btn gray" id="pinBtn">Change PIN</button>
+      <button class="btn red" id="purgeBtn">End-of-day purge</button>
+    </div>
+    <div class="hintbox" id="purgeInfo" style="display:none"></div>
+  </section>
+
+  <section class="card">
+    <h2>Pending orders <span class="mut">(waiting for your PIN — the last step)</span></h2>
+    <div class="tblwrap">
+      <table id="pendTbl">
+        <thead><tr>
+          <th>Order</th><th>Customer</th><th>Type</th><th>Pages</th><th>Copies</th>
+          <th>₹</th><th>Payment</th><th>Files</th><th>Status</th><th>Actions</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="empty" id="pendEmpty" style="display:none">No pending orders.</div>
+  </section>
+
+  <section class="card" id="failedCard">
+    <h2>Failed prints</h2>
+    <div class="tblwrap">
+      <table id="failTbl">
+        <thead><tr><th>Order</th><th>Customer</th><th>File saved</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="empty" id="failEmpty" style="display:none">No failed prints.</div>
+  </section>
+
+  <section class="card">
+    <h2>Today's history</h2>
+    <div class="tblwrap">
+      <table id="histTbl">
+        <thead><tr>
+          <th>Time</th><th>Order</th><th>Customer</th><th>Type</th>
+          <th>Payment</th><th>Pages</th><th>₹</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="empty" id="histEmpty" style="display:none">Nothing printed yet today.</div>
+  </section>
+
+</main>
+
+<!-- release modal -->
+<div class="overlay" id="relOverlay">
+  <div class="modal">
+    <h3>Release &amp; print — enter operator PIN</h3>
+    <div id="relSummary"></div>
+    <p class="mut" style="margin:10px 0 0">
+      This is the final step: after your PIN is accepted, the file(s) are uploaded to the
+      GitHub repo and printing starts. Check the payment slip / cash before releasing.
+    </p>
+    <label for="relPin">Operator PIN</label>
+    <input type="password" id="relPin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="••••">
+    <div class="merr" id="relErr"></div>
+    <div class="mbtns">
+      <button class="btn ghost" id="relCancel">Cancel</button>
+      <button class="btn" id="relGo">Release &amp; print</button>
+    </div>
+  </div>
+</div>
+
+<!-- change PIN modal -->
+<div class="overlay" id="pinOverlay">
+  <div class="modal">
+    <h3>Change operator PIN</h3>
+    <p class="mut" style="margin:0">The PIN unlocks "Release &amp; print" and the purge. 4-6 digits.</p>
+    <label for="pinCur">Current PIN</label>
+    <input type="password" id="pinCur" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••">
+    <label for="pinNew">New PIN</label>
+    <input type="password" id="pinNew" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••">
+    <label for="pinNew2">Repeat new PIN</label>
+    <input type="password" id="pinNew2" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••">
+    <div class="merr" id="pinErr"></div>
+    <div class="mbtns">
+      <button class="btn ghost" id="pinCancel">Cancel</button>
+      <button class="btn" id="pinGo">Save new PIN</button>
+    </div>
+  </div>
+</div>
+
+<!-- purge modal -->
+<div class="overlay" id="purgeOverlay">
+  <div class="modal">
+    <h3>End-of-day purge</h3>
+    <p class="mut" style="margin:0">Archives today's history to <span class="mono">history/archive/</span>
+       and clears it. Print jobs are not affected.</p>
+    <label for="purgePin">Operator PIN</label>
+    <input type="password" id="purgePin" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••">
+    <div class="merr" id="purgeErr"></div>
+    <div class="mbtns">
+      <button class="btn ghost" id="purgeCancel">Cancel</button>
+      <button class="btn red" id="purgeGo">Purge today</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let ORDERS = [];
+let MODAL_OPEN = false;
+let PIN_IS_DEFAULT = false;
+
+function api(path, opts) {
+  return fetch(path, Object.assign({cache: "no-store"}, opts || {}))
+    .then(async (r) => {
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.ok === false) {
+        const err = new Error(j.error || `HTTP ${r.status}`);
+        err.status = r.status;
+        throw err;
+      }
+      return j;
+    });
+}
+
+function post(path, body) {
+  return api(path, {method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify(body || {})});
+}
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g,
+    (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function money(v) {
+  const n = Number(v) || 0;
+  return "₹" + n.toFixed(2).replace(/\.00$/, "");
+}
+
+function payBadge(o) {
+  if (o.pay_method === "cash")
+    return `<span class="badge b-cash">CASH ${money(o.amount)}</span>`;
+  if (o.pay_method === "upi")
+    return `<span class="badge b-upi">UPI</span>` +
+           (o.utr ? `<div class="mono" title="${esc(o.utr)}">UTR ${esc(String(o.utr).slice(0, 4) + "…" + String(o.utr).slice(-4))}</div>` : "");
+  return `<span class="mut">—</span>`;
+}
+
+function statusBadge(o) {
+  const s = o.status || "?";
+  const map = {received: "PIN needed", approved: "approved", printing: "printing",
+               completed: "completed", failed: "FAILED", rejected: "rejected",
+               incomplete: "incomplete"};
+  return `<span class="badge b-${esc(s)}">${esc(map[s] || s)}</span>`;
+}
+
+function oidShort(oid) { return `<span class="mono">${esc(oid)}</span>`; }
+
+// ---------------- render ----------------
+function render() {
+  const pend = ORDERS.filter((o) => ["received", "incomplete", "approved", "printing"].includes(o.status));
+  const failed = ORDERS.filter((o) => o.status === "failed");
+
+  const pb = $("pendTbl").querySelector("tbody");
+  pb.innerHTML = "";
+  pend.forEach((o) => {
+    const tr = document.createElement("tr");
+    const acts = [];
+    if (o.status === "received" || o.status === "incomplete") {
+      acts.push(`<button class="btn" data-rel="${esc(o.order_id)}">🔓 Release &amp; print</button>`);
+      acts.push(`<button class="btn red" data-rej="${esc(o.order_id)}">Reject</button>`);
+    }
+    tr.innerHTML =
+      `<td>${oidShort(o.order_id)}</td>` +
+      `<td>${esc(o.customer_name || "—")}${o.phone ? `<div class="mut">${esc(o.phone)}</div>` : ""}</td>` +
+      `<td>${esc(o.doc_type_label || "—")}</td>` +
+      `<td>${esc(o.pages)}</td><td>${esc(o.copies)}</td>` +
+      `<td><b>${money(o.amount)}</b></td>` +
+      `<td>${payBadge(o)}</td>` +
+      `<td>${(o.files || []).length}</td>` +
+      `<td>${statusBadge(o)}</td>` +
+      `<td class="act">${acts.join("")}</td>`;
+    pb.appendChild(tr);
+  });
+  $("pendEmpty").style.display = pend.length ? "none" : "";
+
+  const fb = $("failTbl").querySelector("tbody");
+  fb.innerHTML = "";
+  failed.forEach((o) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML =
+      `<td>${oidShort(o.order_id)}</td>` +
+      `<td>${esc(o.customer_name || "—")}</td>` +
+      `<td class="mono">${esc((o.failed_file || "").split(/[\\/]/).pop() || "—")}</td>` +
+      `<td>${statusBadge(o)}</td>` +
+      `<td class="act">` +
+      `<button class="btn" data-retry="${esc(o.order_id)}">Retry</button>` +
+      `<button class="btn red" data-rej="${esc(o.order_id)}">Discard</button></td>`;
+    fb.appendChild(tr);
+  });
+  $("failEmpty").style.display = failed.length ? "none" : "";
+  $("failedCard").style.display = failed.length ? "" : "none";
+}
+
+function renderHistory(entries) {
+  const hb = $("histTbl").querySelector("tbody");
+  hb.innerHTML = "";
+  (entries || []).slice().reverse().forEach((e) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML =
+      `<td class="mono">${esc((e.printed_at || "").slice(11, 16))}</td>` +
+      `<td>${oidShort(e.order_id)}</td>` +
+      `<td>${esc(e.customer_name || "—")}</td>` +
+      `<td>${esc(e.doc_type_label || "")}</td>` +
+      `<td>${e.pay_method === "cash" ? "CASH" : e.pay_method === "upi" ? "UPI" : "—"}</td>` +
+      `<td>${esc(e.pages)} × ${esc(e.copies)}</td>` +
+      `<td><b>${money(e.amount)}</b></td>`;
+    hb.appendChild(tr);
+  });
+  $("histEmpty").style.display = (entries || []).length ? "none" : "";
+}
+
+// ---------------- data load ----------------
+async function load() {
+  if (MODAL_OPEN) return;
+  try {
+    const [q, h] = await Promise.all([api("/api/operator/queue"), api("/api/operator/history")]);
+    ORDERS = q.orders || [];
+    PIN_IS_DEFAULT = !!q.pin_is_default;
+    $("pinBanner").classList.toggle("show", PIN_IS_DEFAULT);
+    const t = q.history_totals || {};
+    $("stOrders").textContent = t.orders || 0;
+    $("stPages").textContent = t.pages || 0;
+    $("stAmount").textContent = money(t.amount || 0);
+    $("purgeInfo").style.display = h.purge && h.purge.enabled ? "" : "none";
+    if (h.purge && h.purge.enabled)
+      $("purgeInfo").textContent =
+        `Auto-purge runs daily at ${String(h.purge.hour).padStart(2, "0")}:${String(h.purge.minute).padStart(2, "0")}.`;
+    render();
+    renderHistory(h.entries);
+    const g = q.repo || {};
+    $("repoPill").className = "pill " + (g.ok ? "ok" : "bad");
+    $("repoPill").innerHTML = `repo: <b>${g.mode || "?"}</b>${g.ok ? "" : " · " + esc((g.message || "").slice(0, 28))}`;
+    const p = q.printer || {};
+    $("printPill").className = "pill " + (p.fail_mock ? "bad" : "ok");
+    $("printPill").innerHTML = `printer: <b>${esc(p.backend_name || "?")}</b>`;
+  } catch (e) {
+    $("repoPill").className = "pill bad";
+    $("repoPill").textContent = "backend unreachable";
+  }
+}
+
+// ---------------- release modal ----------------
+function openRelease(oid) {
+  const o = ORDERS.find((x) => x.order_id === oid);
+  if (!o) return;
+  const files = (o.files || []);
+  $("relSummary").innerHTML =
+    mrow("Order", oid) +
+    mrow("Customer", o.customer_name || "—") +
+    mrow("Type", o.doc_type_label || "—") +
+    mrow("Print job", `${o.pages} page(s) × ${o.copies} copy(ies)`) +
+    mrow("Amount", money(o.amount)) +
+    mrow("Payment", o.pay_method === "cash" ? "CASH at counter"
+          : o.pay_method === "upi" ? `UPI · UTR ${o.utr || "—"}` : "—") +
+    mrow("Files", files.map((f) => f.name).join(", ") || "—") +
+    (o.status === "incomplete" ? mrow("Note", "⚠️ metadata missing (offline upload) — verify before releasing") : "");
+  $("relPin").value = "";
+  $("relErr").classList.remove("show");
+  $("relOverlay").classList.add("show");
+  $("relPin").dataset.oid = oid;
+  MODAL_OPEN = true;
+  setTimeout(() => $("relPin").focus(), 50);
+
+  function mrow(k, v) {
+    return `<div class="mrow"><span>${k}</span><b>${esc(v)}</b></div>`;
+  }
+}
+
+async function doRelease() {
+  const oid = $("relPin").dataset.oid;
+  const pin = $("relPin").value.trim();
+  if (!pin) { showMerr("relErr", "Enter the operator PIN."); return; }
+  $("relGo").disabled = true;
+  try {
+    const j = await post("/api/operator/release", {order_id: oid, pin});
+    closeModal("relOverlay");
+    toast(j.upload_errors && j.upload_errors.length
+      ? `Released, but repo upload had problems: ${j.upload_errors.join("; ")}`
+      : `Order ${oid} released — uploading to repo and printing`, 4000);
+    await load();
+  } catch (e) {
+    showMerr("relErr", e.message + (e.status === 429 ? "" : " — check the PIN"));
+  }
+  $("relGo").disabled = false;
+}
+
+// ---------------- change PIN ----------------
+async function doChangePin() {
+  const cur = $("pinCur").value.trim();
+  const n1 = $("pinNew").value.trim();
+  const n2 = $("pinNew2").value.trim();
+  if (!/^\d{4,6}$/.test(n1)) { showMerr("pinErr", "New PIN must be 4-6 digits."); return; }
+  if (n1 !== n2) { showMerr("pinErr", "The two new PINs do not match."); return; }
+  $("pinGo").disabled = true;
+  try {
+    await post("/api/operator/pin", {current_pin: cur, new_pin: n1});
+    closeModal("pinOverlay");
+    toast("Operator PIN changed — stored on this shop PC (data/operator_pin.json)", 4200);
+    $("pinCur").value = $("pinNew").value = $("pinNew2").value = "";
+    await load();
+  } catch (e) {
+    showMerr("pinErr", e.message);
+  }
+  $("pinGo").disabled = false;
+}
+
+// ---------------- purge ----------------
+async function doPurge() {
+  const pin = $("purgePin").value.trim();
+  if (!pin) { showMerr("purgeErr", "Enter the operator PIN."); return; }
+  $("purgeGo").disabled = true;
+  try {
+    const j = await post("/api/operator/purge", {pin});
+    closeModal("purgeOverlay");
+    toast(`Today's history purged${j.archived ? ` (archived as ${j.archived})` : ""}`, 4000);
+    await load();
+  } catch (e) {
+    showMerr("purgeErr", e.message);
+  }
+  $("purgeGo").disabled = false;
+}
+
+// ---------------- misc actions ----------------
+async function doAction(oid, action, confirmMsg) {
+  if (confirmMsg && !confirm(confirmMsg)) return;
+  try {
+    await post("/api/operator/action", {order_id: oid, action});
+    toast(action === "retry" ? `Retrying ${oid}` : `${oid} discarded`);
+    await load();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function testPrint() {
+  if (!confirm("Send a one-page test to the printer?")) return;
+  toast("Sending test page…");
+  try {
+    const j = await post("/api/operator/printer/test");
+    toast(j.ok ? "Test page sent ✓ " + j.message : "Test FAILED: " + j.message, 5000);
+  } catch (e) { toast(e.message); }
+}
+
+// ---------------- helpers ----------------
+function showMerr(id, msg) {
+  const el = $(id);
+  el.textContent = msg;
+  el.classList.add("show");
+}
+function closeModal(id) {
+  $(id).classList.remove("show");
+  MODAL_OPEN = false;
+}
+function toast(msg, ms = 3200) {
+  let t = $("toast");
+  if (!t) {
+    t = document.createElement("div");
+    t.id = "toast";
+    t.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);" +
+      "background:#0f172a;color:#fff;border-radius:10px;padding:10px 16px;font-size:.9rem;" +
+      "display:none;z-index:60;max-width:90vw;text-align:center";
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(t._h);
+  t._h = setTimeout(() => { t.style.display = "none"; }, ms);
+}
+
+// ---------------- wiring ----------------
+document.body.addEventListener("click", (e) => {
+  const rel = e.target.closest("[data-rel]");
+  if (rel) openRelease(rel.dataset.rel);
+  const rej = e.target.closest("[data-rej]");
+  if (rej) doAction(rej.dataset.rej, "reject",
+    `Discard order ${rej.dataset.rej}? Rejected orders are not printed.`);
+  const retry = e.target.closest("[data-retry]");
+  if (retry) doAction(retry.dataset.retry, "retry", `Retry printing ${retry.dataset.retry}?`);
+});
+$("refreshBtn").addEventListener("click", load);
+$("testBtn").addEventListener("click", testPrint);
+$("pinBtn").addEventListener("click", () => {
+  $("pinCur").value = $("pinNew").value = $("pinNew2").value = "";
+  $("pinErr").classList.remove("show");
+  $("pinOverlay").classList.add("show");
+  MODAL_OPEN = true;
+  setTimeout(() => $("pinCur").focus(), 50);
+});
+$("bannerPinBtn").addEventListener("click", () => $("pinBtn").click());
+$("purgeBtn").addEventListener("click", () => {
+  $("purgePin").value = "";
+  $("purgeErr").classList.remove("show");
+  $("purgeOverlay").classList.add("show");
+  MODAL_OPEN = true;
+  setTimeout(() => $("purgePin").focus(), 50);
+});
+$("relGo").addEventListener("click", doRelease);
+$("relCancel").addEventListener("click", () => closeModal("relOverlay"));
+$("relPin").addEventListener("keydown", (e) => { if (e.key === "Enter") doRelease(); });
+$("pinGo").addEventListener("click", doChangePin);
+$("pinCancel").addEventListener("click", () => closeModal("pinOverlay"));
+$("purgeGo").addEventListener("click", doPurge);
+$("purgeCancel").addEventListener("click", () => closeModal("purgeOverlay"));
+$("purgePin").addEventListener("keydown", (e) => { if (e.key === "Enter") doPurge(); });
+document.querySelectorAll(".overlay").forEach((ov) => {
+  ov.addEventListener("click", (e) => { if (e.target === ov) closeModal(ov.id); });
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") document.querySelectorAll(".overlay.show")
+    .forEach((ov) => closeModal(ov.id));
+});
+
+load();
+setInterval(load, 10000);
+</script>
+</body>
+</html>
