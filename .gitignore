@@ -1,0 +1,17 @@
+# local secrets & runtime data - never commit these
+config.json
+data/
+history/
+failed_print/
+downloads/
+print_spool/
+upload_tmp/
+mock_repo/
+mock_print_out/
+shop_qr.png
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/

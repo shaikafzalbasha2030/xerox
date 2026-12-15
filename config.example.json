@@ -1,0 +1,44 @@
+{
+  "shop": {
+    "name": "Sri Ganesh Xerox Centre",
+    "payee_name": "Sri Ganesh Xerox Centre",
+    "upi_id": "yourname@upi",
+    "phone": "9999999999"
+  },
+  "frontend": {
+    "public_url": "https://YOUR_GITHUB_USERNAME.github.io/xerox/template/index.html"
+  },
+  "github": {
+    "owner": "YOUR_GITHUB_USERNAME",
+    "repo": "xerox",
+    "branch": "main",
+    "input_folder": "input",
+    "token": "",
+    "token_env": "GITHUB_TOKEN",
+    "browser_uploads": true,
+    "browser_token": ""
+  },
+  "rates": [
+    { "id": "bw_single", "label": "Black & White (single side)", "price_per_page": 2 },
+    { "id": "bw_double", "label": "Black & White (both sides)", "price_per_page": 1.5 },
+    { "id": "color_single", "label": "Colour (single side)", "price_per_page": 10 },
+    { "id": "color_double", "label": "Colour (both sides)", "price_per_page": 8 }
+  ],
+  "operator": {
+    "pin_sha256": "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4",
+    "pin_hint": "sha256 of the FIRST operator PIN (default 1234 - CHANGE IT). The PIN is entered as the LAST step to release & print and can be changed any time in the operator panel (Change PIN) - panel changes are stored in data/operator_pin.json and override this value"
+  },
+  "poll_seconds": 20,
+  "print_copies": 1,
+  "printer_name": "",
+  "print_options": [],
+  "purge": {
+    "enabled": true,
+    "archive_before_purge": true,
+    "hour": 0,
+    "minute": 5
+  },
+  "max_upload_mb": 25,
+  "mock": { "github": false, "printer": false, "printer_fail": false },
+  "port": 5000
+}

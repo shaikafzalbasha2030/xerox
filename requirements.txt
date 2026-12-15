@@ -1,0 +1,5 @@
+flask>=3.0
+requests>=2.31
+qrcode>=7.4
+pillow>=10.0
+pywin32>=306; sys_platform == "win32"
