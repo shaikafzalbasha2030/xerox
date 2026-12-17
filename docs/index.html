@@ -1,1 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f766e">
+<title>Print your documents</title>
+<style>
+  :root{--bg:#f4f6f5;--card:#fff;--ink:#14201e;--muted:#5d6b68;--line:#d9e1df;--brand:#0f766e;--brand-d:#0b5a54;--warn:#b45309;--bad:#b91c1c;--ok:#15803d}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1514;--card:#16201e;--ink:#e8f0ee;--muted:#9bb0ab;--line:#2a3a37;--brand:#2dd4bf;--brand-d:#5eead4;--warn:#fbbf24;--bad:#f87171;--ok:#4ade80}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  main{max-width:520px;margin:0 auto;padding:16px 16px 48px}
+  h1{font-size:1.35rem;margin:8px 0 2px}
+  .sub{color:var(--muted);margin:0 0 16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .steps{display:flex;gap:6px;margin:12px 0 16px}
+  .steps i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+  .steps i.on{background:var(--brand)}
+  h2{font-size:1.05rem;margin:0 0 10px}
+  .types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .type{border:2px solid var(--line);border-radius:12px;padding:12px 6px;text-align:center;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+  .type b{display:block;font-size:1.5rem}
+  .type[aria-pressed=true]{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,transparent)}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:0}
+  .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{border:0;background:transparent;color:var(--ink);padding:8px 14px;font:inherit;cursor:pointer}
+  .seg button[aria-pressed=true]{background:var(--brand);color:#fff}
+  .qty{display:flex;align-items:center;gap:10px}
+  .qty button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:1.2rem;cursor:pointer}
+  .btn{display:block;width:100%;border:0;border-radius:12px;background:var(--brand);color:#fff;font:600 1rem inherit;font-family:inherit;padding:14px;cursor:pointer;text-align:center;text-decoration:none}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);margin-top:8px}
+  .drop{border:2px dashed var(--line);border-radius:12px;padding:26px 12px;text-align:center;color:var(--muted);cursor:pointer;display:block}
+  .drop strong{color:var(--ink)}
+  input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit}
+  .bill{font-size:1.05rem}
+  .bill .total{font-size:1.6rem;font-weight:700}
+  .msg{border-radius:10px;padding:10px 12px;margin:10px 0;font-size:.95rem}
+  .msg.warn{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn)}
+  .msg.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+  .msg.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+  .code{font-size:2.2rem;font-weight:800;letter-spacing:.15em;text-align:center;margin:6px 0}
+  .muted{color:var(--muted);font-size:.9rem}
+  .pill{display:inline-block;font-size:.78rem;padding:2px 9px;border-radius:99px;background:var(--line);color:var(--muted)}
+  .pill.off{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+  .pill.on{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+  .hide{display:none!important}
+  .spin{width:34px;height:34px;border:4px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:s 1s linear infinite;margin:14px auto}
+  @keyframes s{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <h1 id="shop">Print your documents</h1>
+    <span id="net" class="pill">checking…</span>
+  </div>
+  <p class="sub">Upload, check the cost, pay by UPI. No app needed.</p>
+  <div class="steps" id="steps"><i></i><i></i><i></i><i></i></div>
 
+  <!-- queued offline orders -->
+  <div id="pendingBox" class="card hide">
+    <h2>Saved on this phone</h2>
+    <div id="pendingList"></div>
+  </div>
+
+  <!-- step 1 -->
+  <section id="s1" class="card">
+    <h2>1. What are you printing?</h2>
+    <div class="types">
+      <button class="type" data-type="pdf" aria-pressed="true"><b>📄</b>PDF</button>
+      <button class="type" data-type="id_card" aria-pressed="false"><b>🪪</b>ID card</button>
+      <button class="type" data-type="photo" aria-pressed="false"><b>🖼️</b>Photo</button>
+    </div>
+    <div style="margin-top:12px">
+      <div class="row"><span>Print colour</span>
+        <div class="seg" id="segColor"><button data-v="0" aria-pressed="true">Black &amp; white</button><button data-v="1" aria-pressed="false">Colour</button></div></div>
+      <div class="row"><span>Both sides</span>
+        <div class="seg" id="segDuplex"><button data-v="0" aria-pressed="true">No</button><button data-v="1" aria-pressed="false">Yes</button></div></div>
+      <div class="row"><span>Copies</span>
+        <div class="qty"><button id="minus" aria-label="Fewer copies">−</button><b id="copies">1</b><button id="plus" aria-label="More copies">+</button></div></div>
+    </div>
+    <button class="btn" id="to2" style="margin-top:12px">Next</button>
+  </section>
+
+  <!-- step 2 -->
+  <section id="s2" class="card hide">
+    <h2>2. Upload your file</h2>
+    <label class="drop" id="dropLabel">
+      <strong id="fileName">Tap to choose a file</strong><br><span id="fileHint">PDF, JPG or PNG, up to 20 MB</span>
+      <input id="file" type="file" hidden>
+    </label>
+    <div id="err2" class="msg bad hide"></div>
+    <div style="margin-top:12px"><input id="name" type="text" maxlength="60" placeholder="Your name (optional)" autocomplete="name"></div>
+    <button class="btn" id="to3" disabled style="margin-top:12px">Check pages &amp; cost</button>
+    <button class="btn ghost" data-back="s1">Back</button>
+  </section>
+
+  <!-- step 3 -->
+  <section id="s3" class="card hide">
+    <h2>3. Confirm pages and cost</h2>
+    <div class="bill" id="bill"></div>
+    <div id="estNote" class="msg warn hide"></div>
+    <div id="err3" class="msg bad hide"></div>
+    <button class="btn" id="submit" style="margin-top:8px">Confirm &amp; continue</button>
+    <button class="btn ghost" data-back="s2">Change file</button>
+  </section>
+
+  <!-- step 4: queued -->
+  <section id="sQueued" class="card hide">
+    <h2>Saved on your phone</h2>
+    <div class="msg warn">The shop's system is not reachable right now. Your file is safely stored on this phone and will be sent automatically as soon as it is back. You can keep this page open or come back later.</div>
+    <p class="muted">The shop operator will approve it before printing, and you will be asked to pay once it is sent.</p>
+    <button class="btn" id="queuedNew">Print something else</button>
+  </section>
+
+  <!-- step 4: payment -->
+  <section id="s4" class="card hide">
+    <h2>4. Pay by UPI</h2>
+    <div class="bill" id="payBill"></div>
+    <div class="code" id="payCode"></div>
+    <p class="muted" style="text-align:center;margin-top:0">Your order code</p>
+    <a class="btn" id="upiBtn" href="#">Pay with UPI app</a>
+    <p class="muted hide" id="noUpi">If the button does nothing, pay the shop by any UPI app and enter the reference below.</p>
+    <div style="margin-top:12px">
+      <label for="utr" class="muted">After paying, enter the 12-digit UPI reference (UTR)</label>
+      <input id="utr" type="text" inputmode="numeric" maxlength="24" placeholder="e.g. 412345678901">
+    </div>
+    <div id="err4" class="msg bad hide"></div>
+    <button class="btn" id="paid" style="margin-top:10px">I have paid</button>
+  </section>
+
+  <!-- step 5: status -->
+  <section id="s5" class="card hide">
+    <div class="spin" id="spin"></div>
+    <h2 id="statusTitle" style="text-align:center">Waiting…</h2>
+    <div class="code" id="statusCode"></div>
+    <p class="muted" id="statusText" style="text-align:center"></p>
+    <button class="btn" id="again" style="display:none">Print something else</button>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script>
+"use strict";
+const CFG = window.XEROX_CONFIG || {API_BASE: ""};
+const API = (CFG.API_BASE || "").replace(/\/$/, "");
+const $ = (id) => document.getElementById(id);
+const MAX_MB = 20;
+let PRICES = {bw: 2, color: 10, upi: ""};
+
+const state = {type: "pdf", color: 0, duplex: 0, copies: 1, file: null, pages: 1, exact: false, order: null};
+
+/* ---------------- IndexedDB queue (orders kept on the phone) ---------------- */
+const idb = {
+  db: null,
+  open() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open("xerox", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("orders", {keyPath: "id"});
+      r.onsuccess = () => { idb.db = r.result; res(); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  tx(mode) { return idb.db.transaction("orders", mode).objectStore("orders"); },
+  put(o) { return new Promise((res, rej) => { const r = idb.tx("readwrite").put(o); r.onsuccess = res; r.onerror = () => rej(r.error); }); },
+  del(id) { return new Promise((res, rej) => { const r = idb.tx("readwrite").delete(id); r.onsuccess = res; r.onerror = () => rej(r.error); }); },
+  all() { return new Promise((res, rej) => { const r = idb.tx("readonly").getAll(); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+};
+
+/* ---------------- helpers ---------------- */
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+const money = (n) => "₹" + n;
+function show(id) {
+  ["s1","s2","s3","sQueued","s4","s5"].forEach((s) => $(s).classList.toggle("hide", s !== id));
+  const idx = {s1:0,s2:1,s3:2,sQueued:3,s4:3,s5:3}[id];
+  [...$("steps").children].forEach((el, i) => el.classList.toggle("on", i <= idx));
+  window.scrollTo(0, 0);
+}
+function err(id, text) { const e = $(id); e.textContent = text || ""; e.classList.toggle("hide", !text); }
+function pricePer() { return state.color ? PRICES.color : PRICES.bw; }
+
+async function api(path, opts = {}, timeout = 25000) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), timeout);
+  try {
+    const res = await fetch(API + path, {...opts, signal: ctl.signal});
+    let body = {};
+    try { body = await res.json(); } catch (_) {}
+    return {ok: res.ok, status: res.status, body};
+  } finally { clearTimeout(t); }
+}
+
+let online = false;
+async function checkServer() {
+  try {
+    const r = await api("/api/health", {cache: "no-store"}, 6000);
+    online = r.ok;
+  } catch (_) { online = false; }
+  const el = $("net");
+  el.textContent = online ? "Shop online" : "Shop offline";
+  el.className = "pill " + (online ? "on" : "off");
+  if (online) syncQueue();
+  return online;
+}
+
+/* ---------------- page counting (estimate on the phone; server gives the exact count) ---------------- */
+async function countPages(file) {
+  if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) return {pages: 1, exact: true};
+  try {
+    const buf = await file.arrayBuffer();
+    const txt = new TextDecoder("latin1").decode(new Uint8Array(buf));
+    const counts = [...txt.matchAll(/\/Count\s+(\d+)/g)].map((m) => +m[1]);
+    const leaf = (txt.match(/\/Type\s*\/Page[^s]/g) || []).length;
+    const n = Math.max(leaf, counts.length ? Math.max(...counts) : 0);
+    return {pages: Math.max(1, n), exact: false};
+  } catch (_) { return {pages: 1, exact: false}; }
+}
+
+/* ---------------- step 1 ---------------- */
+document.querySelectorAll(".type").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".type").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  state.type = b.dataset.type;
+  if (state.type !== "pdf" && !state.file) $("fileHint").textContent = "JPG, PNG or PDF, up to 20 MB";
+}));
+function seg(id, key) {
+  $(id).querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    $(id).querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    state[key] = +b.dataset.v;
+  }));
+}
+seg("segColor", "color"); seg("segDuplex", "duplex");
+$("minus").onclick = () => { state.copies = Math.max(1, state.copies - 1); $("copies").textContent = state.copies; };
+$("plus").onclick = () => { state.copies = Math.min(50, state.copies + 1); $("copies").textContent = state.copies; };
+$("to2").onclick = () => show("s2");
+document.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", () => show(b.dataset.back)));
+
+/* ---------------- step 2 ---------------- */
+$("file").addEventListener("change", (e) => {
+  const f = e.target.files[0];
+  state.file = null; $("to3").disabled = true; err("err2", "");
+  if (!f) return;
+  const ext = (f.name.split(".").pop() || "").toLowerCase();
+  if (!["pdf","jpg","jpeg","png"].includes(ext)) return err("err2", "Only PDF, JPG and PNG files are allowed.");
+  if (f.size > MAX_MB * 1024 * 1024) return err("err2", "File is too large (max " + MAX_MB + " MB).");
+  if (state.type === "pdf" && ext !== "pdf") return err("err2", "Please choose a PDF file, or go back and pick ID card / Photo.");
+  state.file = f;
+  $("fileName").textContent = f.name;
+  $("fileHint").textContent = (f.size / 1024 / 1024).toFixed(2) + " MB";
+  $("to3").disabled = false;
+});
+$("to3").onclick = async () => {
+  $("to3").disabled = true;
+  const c = await countPages(state.file);
+  state.pages = c.pages; state.exact = c.exact;
+  renderBill();
+  $("to3").disabled = false;
+  show("s3");
+};
+
+/* ---------------- step 3 ---------------- */
+function renderBill() {
+  const total = state.pages * state.copies * pricePer();
+  state.total = total;
+  $("bill").innerHTML =
+    `<div class="row"><span>File</span><b>${esc(state.file.name)}</b></div>` +
+    `<div class="row"><span>Pages</span><b>${state.pages}</b></div>` +
+    `<div class="row"><span>Copies</span><b>${state.copies}</b></div>` +
+    `<div class="row"><span>${state.color ? "Colour" : "Black & white"}${state.duplex ? ", both sides" : ""}</span><b>${money(pricePer())} / page</b></div>` +
+    `<div class="row"><span>Total</span><span class="total">${money(total)}</span></div>`;
+  const n = $("estNote");
+  n.classList.toggle("hide", state.exact);
+  n.textContent = "Page count is an estimate from your phone. The shop's system counts the exact pages after upload and shows the final amount before you pay.";
+}
+function esc(s) { return s.replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function buildForm(o) {
+  const fd = new FormData();
+  fd.append("id", o.id); fd.append("token", o.token);
+  fd.append("doc_type", o.doc_type); fd.append("color", o.color); fd.append("duplex", o.duplex);
+  fd.append("copies", o.copies); fd.append("pages", o.pages); fd.append("customer_name", o.name || "");
+  fd.append("offline", o.offline ? "1" : "0");
+  fd.append("file", o.blob, o.fileName);
+  return fd;
+}
+
+$("submit").onclick = async () => {
+  err("err3", "");
+  $("submit").disabled = true;
+  const o = {
+    id: uid(), token: uid().replace(/-/g, "") + uid().replace(/-/g, "").slice(0, 8),
+    doc_type: state.type, color: state.color, duplex: state.duplex, copies: state.copies,
+    pages: state.pages, name: $("name").value.trim(), blob: state.file, fileName: state.file.name,
+    created: Date.now(), offline: false,
+  };
+  try {
+    const r = await api("/api/orders", {method: "POST", body: buildForm(o)}, 120000);
+    if (r.ok) return gotOrder(o, r.body);
+    if (r.status >= 400 && r.status < 500 && r.status !== 429) return err("err3", r.body.error || "Could not accept this file.");
+    throw new Error("server " + r.status);       // 5xx / 429 -> keep it on the phone
+  } catch (_) {
+    o.offline = true;                              // server unreachable: queue on the phone
+    try { await idb.put(o); } catch (_e) { err("err3", "Could not save the file on this phone. Please try again."); return; }
+    show("sQueued"); renderPending();
+  } finally { $("submit").disabled = false; }
+};
+
+/* ---------------- offline queue sync ---------------- */
+let syncing = false;
+async function syncQueue() {
+  if (syncing) return; syncing = true;
+  try {
+    for (const o of await idb.all()) {
+      try {
+        const r = await api("/api/orders", {method: "POST", body: buildForm({...o, offline: true})}, 120000);
+        if (r.ok) { o.server = r.body; o.synced = true; await idb.put({...o, blob: o.blob}); }
+        else if (r.status >= 400 && r.status < 500 && r.status !== 429) { o.rejected = r.body.error || "Rejected"; await idb.put(o); }
+      } catch (_) { break; }
+    }
+  } finally { syncing = false; renderPending(); }
+}
+
+async function renderPending() {
+  let list = [];
+  try { list = await idb.all(); } catch (_) {}
+  $("pendingBox").classList.toggle("hide", !list.length);
+  const box = $("pendingList"); box.innerHTML = "";
+  for (const o of list) {
+    const d = document.createElement("div"); d.className = "row";
+    let label = "Waiting to send…", btn = "";
+    if (o.rejected) { label = "Rejected: " + esc(o.rejected); btn = `<button class="btn ghost" style="width:auto;margin:0;padding:6px 12px" data-del="${o.id}">Remove</button>`; }
+    else if (o.synced) { label = "Sent. Waiting for the operator."; btn = `<button class="btn" style="width:auto;padding:6px 14px" data-open="${o.id}">Open</button>`; }
+    d.innerHTML = `<span><b>${esc(o.fileName)}</b><br><span class="muted">${label}</span></span>${btn}`;
+    box.appendChild(d);
+  }
+  box.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => { await idb.del(b.dataset.del); renderPending(); });
+  box.querySelectorAll("[data-open]").forEach((b) => b.onclick = async () => {
+    const o = (await idb.all()).find((x) => x.id === b.dataset.open);
+    if (o) gotOrder(o, o.server, true);
+  });
+}
+
+/* ---------------- payment + status ---------------- */
+function gotOrder(o, srv, fromQueue) {
+  state.order = {id: o.id, token: o.token, fromQueue: !!fromQueue};
+  localStorage.setItem("xerox.last", JSON.stringify(state.order));
+  routeStatus(srv);
+  poll();
+}
+function routeStatus(s) {
+  state.srv = s;
+  if (s.status === "awaiting_payment") return showPay(s);
+  showStatus(s);
+}
+function showPay(s) {
+  $("payBill").innerHTML =
+    `<div class="row"><span>${s.pages} page(s) × ${s.copies} copy</span><span class="total">${money(s.cost)}</span></div>` +
+    (s.pages !== state.pages && !state.fromQueue ? `<div class="msg warn">The shop counted ${s.pages} page(s). This is the final amount.</div>` : "");
+  $("payCode").textContent = s.code;
+  const b = $("upiBtn");
+  b.classList.toggle("hide", !s.upi_uri);
+  b.href = s.upi_uri || "#";
+  $("noUpi").classList.toggle("hide", !!s.upi_uri);
+  err("err4", ""); show("s4");
+}
+$("paid").onclick = async () => {
+  const utr = $("utr").value.trim();
+  if (!/^[A-Za-z0-9]{8,24}$/.test(utr)) return err("err4", "Enter the 12-digit UPI reference number from your payment app.");
+  $("paid").disabled = true;
+  try {
+    const r = await api(`/api/orders/${state.order.id}/payment`, {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({token: state.order.token, utr}),
+    });
+    if (!r.ok) return err("err4", r.body.error || "Could not submit. Try again.");
+    routeStatus(r.body); poll();
+  } catch (_) { err("err4", "Shop is not reachable. Please try again in a moment."); }
+  finally { $("paid").disabled = false; }
+};
+
+const TEXT = {
+  offline_hold: ["Waiting for the operator", "This file was sent while the shop system was offline. The operator will approve it shortly."],
+  payment_submitted: ["Payment being verified", "The operator is checking your payment. This usually takes a minute."],
+  paid: ["In the print queue", "Payment confirmed. Your document will print shortly."],
+  printing: ["Printing now", "Please collect your pages at the counter."],
+  done: ["Printed. Please collect.", "Show this code at the counter. Your file has been deleted from our system."],
+  failed: ["Could not print", "Something went wrong with the printer. Please tell the operator and show this code."],
+  rejected: ["Order cancelled", "The operator cancelled this order. Please ask at the counter."],
+};
+function showStatus(s) {
+  const t = TEXT[s.status] || ["Please wait…", ""];
+  $("statusTitle").textContent = t[0]; $("statusText").textContent = t[1];
+  $("statusCode").textContent = s.code;
+  const end = ["done", "failed", "rejected"].includes(s.status);
+  $("spin").classList.toggle("hide", end); $("again").style.display = end ? "block" : "none";
+  show("s5");
+  if (s.status === "offline_hold") $("statusText").textContent += " You will be asked to pay after approval.";
+}
+let polling = null;
+function poll() {
+  clearInterval(polling);
+  polling = setInterval(async () => {
+    if (!state.order) return;
+    try {
+      const r = await api(`/api/orders/${state.order.id}?t=${encodeURIComponent(state.order.token)}`, {}, 8000);
+      if (!r.ok) return;
+      const prev = state.srv && state.srv.status;
+      state.srv = r.body;
+      if (r.body.status !== prev) routeStatus(r.body);
+      if (["done", "failed", "rejected"].includes(r.body.status)) {
+        clearInterval(polling);
+        if (state.order.fromQueue) { try { await idb.del(state.order.id); } catch (_) {} renderPending(); }
+        localStorage.removeItem("xerox.last");
+      }
+    } catch (_) {}
+  }, 4000);
+}
+function reset() {
+  clearInterval(polling); state.order = null; state.file = null; state.copies = 1;
+  $("copies").textContent = 1; $("file").value = ""; $("fileName").textContent = "Tap to choose a file";
+  $("fileHint").textContent = "PDF, JPG or PNG, up to 20 MB"; $("to3").disabled = true; $("utr").value = "";
+  show("s1"); renderPending();
+}
+$("again").onclick = reset; $("queuedNew").onclick = reset;
+
+/* ---------------- start ---------------- */
+(async function init() {
+  $("shop").textContent = CFG.SHOP_NAME || "Print your documents";
+  try { await idb.open(); } catch (_) {}
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  try {
+    const r = await api("/api/config", {}, 6000);
+    if (r.ok) { PRICES = {bw: r.body.bw, color: r.body.color, upi: r.body.upi}; if (r.body.shop) $("shop").textContent = r.body.shop; localStorage.setItem("xerox.prices", JSON.stringify(PRICES)); }
+  } catch (_) {
+    try { PRICES = JSON.parse(localStorage.getItem("xerox.prices")) || PRICES; } catch (_e) {}
+  }
+  await checkServer();
+  setInterval(checkServer, 20000);
+  window.addEventListener("online", checkServer);
+  renderPending();
+  try {   // resume an order in progress after a reload
+    const last = JSON.parse(localStorage.getItem("xerox.last") || "null");
+    if (last) {
+      state.order = last;
+      const r = await api(`/api/orders/${last.id}?t=${encodeURIComponent(last.token)}`, {}, 6000);
+      if (r.ok) { routeStatus(r.body); poll(); } else { localStorage.removeItem("xerox.last"); }
+    }
+  } catch (_) {}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xerox operator</title>
+<style>
+  :root{--bg:#f4f6f5;--card:#fff;--ink:#14201e;--muted:#5d6b68;--line:#d9e1df;--brand:#0f766e;--warn:#b45309;--bad:#b91c1c;--ok:#15803d}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1514;--card:#16201e;--ink:#e8f0ee;--muted:#9bb0ab;--line:#2a3a37;--brand:#2dd4bf;--warn:#fbbf24;--bad:#f87171;--ok:#4ade80}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,Segoe UI,Roboto,sans-serif}
+  header{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--card)}
+  h1{font-size:1.1rem;margin:0}
+  main{max-width:1000px;margin:0 auto;padding:16px;display:grid;gap:14px}
+  .stats{display:flex;gap:14px;flex-wrap:wrap}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+  .stat b{display:block;font-size:1.4rem}
+  section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  h2{font-size:1rem;margin:0 0 8px;display:flex;gap:8px;align-items:center}
+  .count{background:var(--line);border-radius:99px;font-size:.78rem;padding:1px 9px;color:var(--muted)}
+  .attn h2 .count{background:var(--warn);color:#fff}
+  .job{display:grid;grid-template-columns:90px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+  .job:first-of-type{border-top:0}
+  .code{font-weight:800;letter-spacing:.1em;font-size:1.05rem}
+  .muted{color:var(--muted);font-size:.88rem}
+  button{border:0;border-radius:8px;padding:8px 12px;font:600 .9rem inherit;font-family:inherit;cursor:pointer;color:#fff;background:var(--brand)}
+  button.no{background:transparent;color:var(--bad);border:1px solid var(--line)}
+  .tag{font-size:.75rem;padding:1px 8px;border-radius:99px;background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+  .empty{color:var(--muted);padding:6px 0}
+  .bad{color:var(--bad)}
+  #warn{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad);padding:10px 14px;border-radius:10px;display:none}
+  @media(max-width:600px){.job{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>Xerox operator</h1><span class="muted" id="upd">connecting…</span></header>
+<main>
+  <div id="warn"></div>
+  <div class="stats">
+    <div class="stat"><b id="jobs">0</b><span class="muted">printed today</span></div>
+    <div class="stat"><b id="total">₹0</b><span class="muted">collected today</span></div>
+  </div>
+  <section class="attn"><h2>Needs your action <span class="count" id="c1">0</span></h2><div id="attention"></div></section>
+  <section><h2>Print queue <span class="count" id="c3">0</span></h2><div id="queue"></div></section>
+  <section><h2>Waiting for payment <span class="count" id="c2">0</span></h2><div id="waiting"></div></section>
+  <section><h2>Failed (saved in failed_print) <span class="count" id="c4">0</span></h2><div id="failed"></div></section>
+  <section><h2>Today's history <span class="count" id="c5">0</span></h2><div id="history"></div></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const kind = {pdf: "PDF", id_card: "ID card", photo: "Photo"};
+const desc = (o) => `${kind[o.doc_type] || o.doc_type} · ${o.pages}p × ${o.copies} · ${o.color ? "Colour" : "B&W"}${o.duplex ? " · 2-sided" : ""} · <b>₹${o.cost}</b>${o.name ? " · " + esc(o.name) : ""}`;
+
+function row(o, actions) {
+  return `<div class="job"><span class="code">${esc(o.code)}</span>
+    <span>${desc(o)}${o.utr ? `<br><span class="muted">UTR: <b>${esc(o.utr)}</b></span>` : ""}
+    ${o.offline ? ' <span class="tag">received while offline</span>' : ""}
+    ${o.error ? `<br><span class="bad muted">${esc(o.error)}</span>` : ""}</span>
+    <span>${actions || ""}</span></div>`;
+}
+function list(id, items, fn, emptyText) {
+  $(id).innerHTML = items.length ? items.map(fn).join("") : `<div class="empty">${emptyText}</div>`;
+}
+async function act(id, a) {
+  if (a === "reject" && !confirm("Cancel this order and delete the file?")) return;
+  await fetch(`/api/operator/orders/${id}/${a}`, {method: "POST"});
+  load();
+}
+async function load() {
+  try {
+    const r = await fetch("/api/operator/state", {cache: "no-store"});
+    if (!r.ok) throw 0;
+    const s = await r.json();
+    $("upd").textContent = "updated " + new Date().toLocaleTimeString();
+    $("jobs").textContent = s.today_jobs; $("total").textContent = "₹" + s.today_total;
+    $("warn").style.display = s.github_ok ? "none" : "block";
+    $("warn").textContent = "GitHub is not configured. Check GITHUB_TOKEN and GITHUB_REPO in .env";
+    list("attention", s.attention, (o) => row(o,
+      o.status === "offline_hold"
+        ? `<button onclick="act('${o.id}','approve')">Allow printing</button> <button class="no" onclick="act('${o.id}','reject')">Reject</button>`
+        : `<button onclick="act('${o.id}','confirm')">Payment received</button> <button class="no" onclick="act('${o.id}','reject')">Reject</button>`),
+      "Nothing waiting.");
+    list("queue", s.queue, (o) => row(o, `<span class="muted">${o.status === "printing" ? "printing…" : "queued"}</span>`), "Queue is empty.");
+    list("waiting", s.waiting, (o) => row(o, `<button class="no" onclick="act('${o.id}','reject')">Cancel</button>`), "No one is paying right now.");
+    list("failed", s.failed, (o) => row(o), "No failed prints.");
+    list("history", s.history, (h) => `<div class="job"><span class="code">${esc(String(h.order_id).slice(0,6).toUpperCase())}</span>
+      <span>${kind[h.doc_type] || h.doc_type} · ${h.pages}p × ${h.copies} · ${h.color ? "Colour" : "B&W"} · <b>₹${h.cost}</b></span>
+      <span class="muted">${new Date(h.finished*1000).toLocaleTimeString()}</span></div>`, "Nothing printed yet today.");
+    $("c1").textContent = s.attention.length; $("c2").textContent = s.waiting.length; $("c3").textContent = s.queue.length;
+    $("c4").textContent = s.failed.length; $("c5").textContent = s.history.length;
+    if (s.attention.length && document.hidden === false) document.title = `(${s.attention.length}) Xerox operator`; else document.title = "Xerox operator";
+  } catch (_) { $("upd").textContent = "cannot reach server…"; }
+}
+load(); setInterval(load, 3000);
+</script>
+</body>
+</html>
